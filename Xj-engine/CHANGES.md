@@ -11,6 +11,9 @@
 - 仓根 `README.md` / `README_zh.md` 增加「一键下载」段与 badge
 - 示例口径校准（本地实跑，非推测）：`allowed_pairs` 为 `{from,to}` 对象数组；最小 payload 返回 `success`；非法跃迁返回 `block`；校验失败返回 `reject`；14 原语（`_VALIDATE_CHECK.type` 枚举实测 = 14）
 - **回归实测（2026-12-04）**：`pytest -q` → **198 passed, 0 failed**（14.5s）。此前各轮记录的 `4F` 存量缺口已不复现；本轮未改判定逻辑，未对修复来源逐项归因
+- 仓级可见性：根 README（中/英）新增「装进 DeepSeek Harness（DSH）」段——安装命令、`install/list/uninstall`、发现链 `<项目>/.dsh/skills → ~/.dsh/skills → ~/.agents/skills`、`--target/--copy`
+- 勘误：根 README 原文称「五个技能 / 含 expert-clinic / 57 技能 zip 合集」——实测 `expert-clinic` 目录已于 `8a2f7b9` 删除、`skills.json` 只有 4 项、`Xj-rules/store-package` 下仅 2 个数据目录且从未有 zip（`git ls-files` = 2）。已改为「四个技能」并删掉失效行
+- 勘误：本引擎 README 原拟写「`install Xj-engine` 技能安装」——实测 `dsh-skill.sh list` 不含 Xj-engine（引擎是 Python 包，不在 `skills.json`）。已改为 pip 安装口径
 
 ## 2026-11-17
 

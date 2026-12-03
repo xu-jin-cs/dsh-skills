@@ -40,7 +40,7 @@ The lead hook is **[agent-eval](#skills) — agent/skills capability evaluation*
 ## 60-second quickstart
 
 ```bash
-# 1. Install all five skills (symlinks into your skill discovery root)
+# 1. Install all four skills (symlinks into your skill discovery root)
 curl -fsSL https://raw.githubusercontent.com/xu-jin-cs/dsh-skills/main/scripts/dsh-skill.sh | bash -s -- install --all --with-deps
 
 # 2. Score all your local agent skills → radar + leaderboard + HTML report
@@ -52,6 +52,37 @@ python3 gate-switch/scripts/gate_switch.py --spec examples/gate-switch/demo_spec
 
 Sample outputs are checked in: [radar](agent-eval/images/agent_radar.png) · [leaderboard](agent-eval/images/agent_rank.png) · more in [examples/](examples/).
 
+## Install into DeepSeek Harness (DSH) / 装进 DeepSeek Harness
+
+These are plain `SKILL.md` bundles — DSH discovers them from disk, no plugin build or restart needed.
+
+```bash
+# install every skill; default target is ~/.dsh/skills (symlink mode)
+curl -fsSL https://raw.githubusercontent.com/xu-jin-cs/dsh-skills/main/scripts/dsh-skill.sh | bash -s -- install --all --with-deps
+
+# or pick specific ones
+curl -fsSL https://raw.githubusercontent.com/xu-jin-cs/dsh-skills/main/scripts/dsh-skill.sh | bash -s -- install archmap parallel-dispatch
+```
+
+| Command | Does |
+|---|---|
+| `... install <name...>` / `--all` | Symlink into the target root; DSH hot-reloads immediately |
+| `... list` | List every skill in this repo |
+| `... uninstall <name...>` | Remove the links |
+
+**DSH discovery chain** (first match wins): `<project>/.dsh/skills` → `~/.dsh/skills` → `~/.agents/skills`. Override with `--target DIR`; `--copy` copies instead of symlinking.
+
+Same files work in Claude Code / Codex / Kimi Code — point `--target` at that agent's skill root.
+
+Xj-engine additionally needs a signing key before it will issue anything:
+
+```bash
+export AGENT_ENGINE_SECRET='your-random-string'
+```
+
+> This repo is **not** a DSH Cordis plugin, so it does not appear in `dsh plugin add` / the DSH Market. It installs by disk discovery only. See [Xj-engine/README.md](Xj-engine/README.md) for the engine itself.
+
+
 ## Skills
 
 | Skill | What it does |
@@ -60,9 +91,8 @@ Sample outputs are checked in: [radar](agent-eval/images/agent_radar.png) · [le
 | [`archmap`](./archmap/SKILL.md) | Architecture cartography agent (self-contained Python engine). Zero-arg full/lite auto-routing; requirement text → precise impact surface (file/function/route level); `diff` mode: zero-LLM line-level impact + import closure + test selection + change ledger; `sync` incremental baseline refresh. Deterministic computation instead of full-repo reading — massive token savings. |
 | [`gate-switch`](./gate-switch/SKILL.md) | Universal probabilistic-execution gate skeleton (evidence-family engine, zero deps). Cures three LLM chronic failures: skipped steps / half-done checklists / fabricated "done" claims. Write what must be true as a spec JSON; the engine mechanically verifies each check — A passes, B blocks with the violations as the reason. 7 frozen check primitives (`file_exists` / `json_field` / `glob_count` / `grep_count` / `mtime_after` / `script_exit` …) + ready-made gate instances + an L3 framework-gate template. New scenario = new spec, zero engine changes. |
 | [`parallel-dispatch`](./parallel-dispatch/SKILL.md) | Master rules for parallel dispatch & sub-agent clones. ≥2 independent subtasks trigger parallel fan-out by default; two-axis decision (scale: light clone / task-breakdown / engine-level × count: subagent / grouped / workflow); scene auto-matching, minimal probe, merge checkpoints — all through the audited `dispatch_switch` SPDT gate (A/B verdict, no handwritten decisions). |
-| [`expert-clinic`](./expert-clinic/SKILL_EN.md) | Self-contained diagnostic workflow agent for hard problems. Single file, zero dependencies — works as a system prompt on any platform. Fixed pipeline: intake → expert triage → 7-step deduction (locate the gap → root cause → candidate fixes → pseudo-solution detection → converge) → plan selection (fewest steps wins) → four-force logic check → ROI assessment → consultation report. |
 
-> All five skills are first-class top-level directories — clone and use, or `install --all`. A 57-skill bundle also ships in [`Xj-rules/store-package`](./Xj-rules/store-package/skills/) (`store-package-full.zip` / `-lite.zip`).
+> All four skills are first-class top-level directories — clone and use, or `install --all`.
 
 ## Xj-agent — full-lifecycle PM workflow
 

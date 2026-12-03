@@ -87,6 +87,16 @@ export AGENT_ENGINE_SECRET='换成你自己的随机串'
 | `AGENT_ENGINE_SECRET` | hmac-sha256 签发/验签密钥 | 无，缺失即报错 |
 | `XJ_ENGINE_DB_URL` | 审计 / 状态库地址 | `./data/engine.db` |
 
+**装进 DeepSeek Harness（DSH）**：引擎是 **Python 包 + CLI**，不是 `SKILL.md` 技能——不在 `skills.json` 清单里，也不是 Cordis 插件（不会出现在 `dsh plugin add` / DSH Market 里）：
+
+```bash
+pip install -e .                   # 提供 xj-engine 命令与 import engine
+export AGENT_ENGINE_SECRET='...'   # 签发必需
+xj-engine health                   # 自检
+```
+
+宿主会话里用它只有一条路：把 payload 交给 `et()` 做准入判定与签发，执行仍归宿主。
+
 ---
 
 ## 5 分钟上手
