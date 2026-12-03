@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Xj-engine（Cordis 插件版）",
+    "description": "以 bundle 形式接入 Xj-engine：准入判定、交付物签发、状态门，一个开关整体起停。"
+  }
+}

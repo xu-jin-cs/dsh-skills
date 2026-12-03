@@ -1,0 +1,12 @@
+# Xj-engine bundle 的装载层：插入一行，三个工具随之注册。
+# 关闭方式一：Plugins 页把本 bundle 的开关拨掉（推荐）。
+# 关闭方式二：给下面这行加 `disabled: true`，重启后生效。
+- insert:
+    - id: xj-engine
+      name: 'dsh-bundle-xj-engine/plugin'
+      config:
+        engineDir: '/Users/xujin/dsh-skills/Xj-engine'
+        python: '/Users/xujin/.venvs/xj-engine/bin/python'
+        dbUrl: 'sqlite:////Users/xujin/dsh-skills/Xj-engine/data/engine.db'
+        secretFile: '/Users/xujin/.dsh/xj-engine.secret'
+        timeoutMs: 30000
