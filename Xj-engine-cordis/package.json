@@ -1,8 +1,35 @@
 {
   "name": "dsh-bundle-xj-engine",
   "version": "0.1.0",
-  "private": true,
-  "description": "DeepSeek Harness bundle for Xj-engine: adjudication, signing and state gates as native tools",
+  "description": "Brings Xj-engine adjudication, artifact signing and state gates into DeepSeek Harness as native tools / 把 Xj-engine 的准入裁决、交付物签发与状态门接进 DSH",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "cordis",
+    "xj-engine",
+    "裁决",
+    "准入",
+    "交付门禁",
+    "签发",
+    "审计",
+    "质量门",
+    "范式选型",
+    "adjudication",
+    "gate",
+    "signing",
+    "audit",
+    "delivery-gate",
+    "python-bridge"
+  ],
+  "homepage": "https://github.com/xu-jin-cs/dsh-skills/tree/main/Xj-engine-cordis",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xu-jin-cs/dsh-skills.git",
+    "directory": "Xj-engine-cordis"
+  },
+  "author": "xu-jin-cs",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -17,10 +44,12 @@
     "runner.py",
     "cordis.patch.yml",
     "locale/*.json",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
-    "node": ">=24.9.0"
+    "node": ">=24.9.0",
+    "dsh": ">=0.2.2-rc.5"
   },
   "dsh": {
     "bundle": {
