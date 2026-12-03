@@ -52,6 +52,25 @@ dsh web
 
    ![关闭状态](images/03-switch-off.png)
 
+## 插件市场
+
+插件页「发现」按 名称 / 标题（权重 3）、关键词（2）、描述与分类标签（1）匹配，默认按相关度排序。本包把能力词同时写进标题和关键词：
+
+| 想找什么 | 命中词 |
+|---|---|
+| 裁决 / 准入 | `裁决`、`准入`、`准入裁决`、`adjudication` |
+| 交付门禁 / 质量门 | `交付门禁`、`门禁`、`质量门`、`gate`、`delivery-gate` |
+| 签发 / 审计 | `签发`、`交付物签发`、`审计`、`signing`、`audit` |
+| 引擎接入 | `xj-engine`、`cordis`、`dsh-bundle`、`python-bridge` |
+
+自带索引地址（插件 → 实验性插件 → 打开「自定义插件市场」→ 发现 → 添加索引源）：
+
+```text
+https://xu-jin-cs.github.io/dsh-skills/Xj-engine-cordis/market/index.json
+```
+
+索引为 DSH 格式 1，已用 DSH 自带的 `parseMarketIndex` 校验；版本固定到 Git 提交，安装目标是 `git+https://github.com/xu-jin-cs/dsh-skills.git#<commit>&path:/Xj-engine-cordis`。
+
 ## 开关与作用域
 
 | 层 | 位置 | 范围 |
@@ -93,6 +112,9 @@ Xj-engine-cordis/
 ├── locale/en.json        # 插件页显示名（英）
 ├── locale/zh.json        # 插件页显示名（中）
 ├── images/               # 使用步骤截图
+├── market/index.json     # 插件市场索引（格式 1）
+├── market/icon.svg       # 市场卡片图标
+├── LICENSE               # 与仓库根一致的许可证
 └── README.md
 ```
 

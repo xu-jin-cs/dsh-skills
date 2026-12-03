@@ -1,0 +1,120 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Xj-engine plugin index",
+    "zh": "Xj-engine 插件源"
+  },
+  "description": {
+    "en": "Cordis bundles from the Xj-engine project: adjudication, artifact signing and state gates for DeepSeek Harness.",
+    "zh": "Xj-engine 项目的 Cordis 组合包：把裁决、交付物签发与状态门接进 DeepSeek Harness。"
+  },
+  "metadata": {
+    "categories": {
+      "quality": {
+        "title": {
+          "en": "Quality gates",
+          "zh": "质量门禁"
+        }
+      },
+      "integration": {
+        "title": {
+          "en": "Engine integration",
+          "zh": "引擎接入"
+        }
+      }
+    },
+    "labels": {
+      "adjudication": {
+        "title": {
+          "en": "Adjudication",
+          "zh": "裁决"
+        }
+      },
+      "signing": {
+        "title": {
+          "en": "Artifact signing",
+          "zh": "交付物签发"
+        }
+      },
+      "audit": {
+        "title": {
+          "en": "Audit trail",
+          "zh": "审计留痕"
+        }
+      },
+      "python": {
+        "title": {
+          "en": "Python bridge",
+          "zh": "Python 桥接"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-bundle-xj-engine",
+      "title": {
+        "en": "Xj-engine Adjudication Core: admission, signing, gates, audit (Cordis plugin)",
+        "zh": "Xj-engine 裁决内核：准入 · 签发 · 门禁 · 审计（Cordis 插件版）"
+      },
+      "description": {
+        "en": "Adjudication, artifact signing, delivery gates and audit trail as three native DSH tools. One switch starts or stops the whole bundle; the Python engine stays usable from other hosts.",
+        "zh": "把准入裁决、交付物签发、交付门禁与审计留痕接进 DSH：三个原生工具 xj_health / xj_et / xj_paradigm_match，一个开关整体起停，Python 引擎仍可被其他宿主调用。"
+      },
+      "icon": "icon.svg",
+      "author": "xu-jin-cs",
+      "homepage": "https://github.com/xu-jin-cs/dsh-skills/tree/main/Xj-engine-cordis",
+      "repository": {
+        "url": "https://github.com/xu-jin-cs/dsh-skills",
+        "directory": "Xj-engine-cordis"
+      },
+      "metadata": {
+        "category": "quality",
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "dsh-bundle",
+          "cordis",
+          "xj-engine",
+          "裁决",
+          "准入",
+          "准入裁决",
+          "交付门禁",
+          "门禁",
+          "签发",
+          "交付物签发",
+          "审计",
+          "质量门",
+          "范式选型",
+          "adjudication",
+          "gate",
+          "signing",
+          "audit",
+          "delivery-gate",
+          "python-bridge"
+        ],
+        "labels": [
+          "adjudication",
+          "signing",
+          "audit",
+          "python"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796341269,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/xu-jin-cs/dsh-skills",
+            "commit": "687a29963b7f4b8e9bb83d0042c4f1754ed0c04d",
+            "path": "Xj-engine-cordis"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5"
+          }
+        }
+      ]
+    }
+  ]
+}
