@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Xj-engine (Cordis plugin)",
-    "description": "DeepSeek Harness bundle for Xj-engine: adjudication, signing and state gates behind one switch."
+    "title": "Xj-engine Adjudication Engine (Cordis plugin)",
+    "description": "DeepSeek Harness bundle for the Xj-engine adjudication engine: admission, signing and state gates behind one switch."
   }
 }

@@ -1,4 +1,4 @@
-# Xj-engine（Cordis 插件版）
+# Xj-engine 裁决引擎（Cordis 插件版）
 
 与 [`../Xj-engine`](../Xj-engine) 同级并存的 DSH 接入层。Xj-engine 本体是 Python 包 + CLI，负责判定与签发；本目录是它的 Cordis 外壳，负责把 `engine.kernel.et()` 变成 DeepSeek Harness 的原生工具。
 
@@ -36,7 +36,7 @@ dsh plugin --profile web add /Users/xujin/dsh-skills/Xj-engine-cordis
 dsh web
 ```
 
-装好后侧边栏 **插件 → 已安装插件 → Xj-engine（Cordis 插件版）**，整包一个开关；点进详情还有单行开关和「卸载」。开关走 HMR，拨动即装卸，不用重启。
+装好后侧边栏 **插件 → 已安装插件 → Xj-engine 裁决引擎（Cordis 插件版）**，整包一个开关；点进详情还有单行开关和「卸载」。开关走 HMR，拨动即装卸，不用重启。
 
 ## 使用步骤（截图）
 
