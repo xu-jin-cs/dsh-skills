@@ -38,6 +38,20 @@ dsh web
 
 装好后侧边栏 **插件 → 已安装插件 → Xj-engine（Cordis 插件版）**，整包一个开关；点进详情还有单行开关和「卸载」。开关走 HMR，拨动即装卸，不用重启。
 
+## 使用步骤（截图）
+
+1. **进插件页**：侧边栏「插件」→ 滚到底部「已安装插件」，卡片出现，右侧开关为开启态。
+
+   ![已安装插件列表](images/01-plugins-installed.png)
+
+2. **看组件**：点卡片进入详情，「包含的组件」显示 `dsh-bundle-xj-engine/plugin · 运行中`，这一行就是细粒度开关。
+
+   ![插件详情](images/02-plugin-detail.png)
+
+3. **拨开关**：拨到关，组件变「已关闭」，标题变「共 1 个 · 1 已停用」，三个工具当场卸载；再拨回即恢复，无需重启。
+
+   ![关闭状态](images/03-switch-off.png)
+
 ## 开关与作用域
 
 | 层 | 位置 | 范围 |
@@ -78,6 +92,7 @@ Xj-engine-cordis/
 ├── runner.py             # stdio 桥：一次进程一次调用
 ├── locale/en.json        # 插件页显示名（英）
 ├── locale/zh.json        # 插件页显示名（中）
+├── images/               # 使用步骤截图
 └── README.md
 ```
 
