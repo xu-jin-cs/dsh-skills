@@ -10,6 +10,7 @@
 - 新增 `images/xj-engine-architecture.jpg`（架构图，与 README 同源）
 - 仓根 `README.md` / `README_zh.md` 增加「一键下载」段与 badge
 - 示例口径校准（本地实跑，非推测）：`allowed_pairs` 为 `{from,to}` 对象数组；最小 payload 返回 `success`；非法跃迁返回 `block`；校验失败返回 `reject`；14 原语（`_VALIDATE_CHECK.type` 枚举实测 = 14）
+- **回归实测（2026-12-04）**：`pytest -q` → **198 passed, 0 failed**（14.5s）。此前各轮记录的 `4F` 存量缺口已不复现；本轮未改判定逻辑，未对修复来源逐项归因
 
 ## 2026-11-17
 
