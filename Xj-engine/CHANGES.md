@@ -1,6 +1,40 @@
 # Xj-engine 变更记录
 
+## 2026-12-04
+
+### 文档重构 + 发布准备（仅文档资产，零代码改动）
+
+- `README.md` 改为**中文主版**：新增用途说明（三类事故对照）、八条机制表（每条给代码落点）、一键下载（整仓 zip / 引擎 sparse checkout / clone）、7 段可复制上手示例（全部以本地实测输出校准）、入参契约速查表、CLI 命令表、目录结构、边界与测试说明
+- 原英文版迁至 `README.en.md`（同步修正失效命令 `xj-engine flow` → `workflow init/validate`，补下载段与架构图）
+- `README_zh.md` 降级为指针文件，保留以兼容其它目录既有链接（`parallel-dispatch` / `docs` / `gate-switch` 仍指向它）
+- 新增 `images/xj-engine-architecture.jpg`（架构图，与 README 同源）
+- 仓根 `README.md` / `README_zh.md` 增加「一键下载」段与 badge
+- 示例口径校准（本地实跑，非推测）：`allowed_pairs` 为 `{from,to}` 对象数组；最小 payload 返回 `success`；非法跃迁返回 `block`；校验失败返回 `reject`；14 原语（`_VALIDATE_CHECK.type` 枚举实测 = 14）
+
 ## 2026-11-17
+
+### 删除整个 flow 层：执行与契约彻底分离（用户裁定「名字可以不改，删除方案按你给的执行」）
+
+- **删除**（回滚点 `git tag pre-flow-strip-20261117`，基线 commit `e4199ad`）：
+  - `engine/flow/` 全目录 3,536 行：`checkpoint.py`(1,031，sqlite 断点 + 快照 + 线程 + `checkpoint-pack.sh` ZIP)、`graph.py`(412，FlowGraph)、`edges.py`(405)、`state.py`(353，FlowState 运行时)、`integration.py`(323)、`prompt_manager.py`(206)、`file_utils.py`(92)、`__init__.py`(73)、`parallel/__init__.py`(13)
+  - `engine/executors/`(70，节点执行器，全仓零引用)
+  - `engine/.langgraph/checkpoints.db`(832K，langgraph 时代断点库)
+  - `scripts/` 全目录：`verify_engine_run.py`(122，校验 `engine_flow_runs.jsonl` 的台账已无写入方)、`reconcile_sync_failed.py`(158，读 checkpoint 库，库已删)、`http_runner.py`(78，`--runner-cmd` 桥接端，属执行侧)
+  - 测试 4 套件 17 用例：`test_flow_enforcement.py`、`test_checkpoint_dir.py`、`test_asset_judgment_hooks.py`、`test_spec_contract_fields.py`
+- **新建 `engine/contract/`（672 行，契约职责独立成包）**：
+  - `builder.py` ← flow/workflow_builder.py（316，契约物化：workflow.json + INDEX.md + manifest.md）
+  - `validator.py` ← flow/workflow_validator.py（76，纯静态校验，仅 json/os）
+  - `node_defs.py` ← flow/node_defs.py（150，FlowNodeMeta）
+  - `compile.py` ← 从 workflow_compiler.py 摘 `compile_workflow_json`（92，其中 84 行为原样搬移，8 行为新头部；纯函数：只读 workflow.json，不写盘/不建图/不碰台账）
+  - `__init__.py`（38，导出面）
+- **改写**：`engine/cli.py`（204→117：删 `_cmd_flow_run` 与 `flow` 子命令共 87 行，`workflow init/validate` 改指 `engine.contract.*`，删无用 `subprocess` import）· `engine/paradigm/wiring.py`（消费者路径 → `engine/contract/compile.py`）· `engine/observe/contract_loader.py`（解耦注释）· `requirements.txt`（补 `pydantic>=2.0`——node_defs 用 BaseModel，此前靠环境隐式带入）
+- **外部接线同步（先改后删）**：
+  - `agent-harness/backend/observe/sync_service.py:1281` — `xj-engine flow run` 子进程调用改为 fail-closed 守卫：`command` 字段保留位但内容为废除说明，`OBSERVE_RERUN_EXEC` 开启时记 `execError=engine_flow_channel_removed` 而非拉起必失败进程。rerun 主链路（对绑定会话下发指令）不受影响
+  - `agent-harness/backend/tests/test_registry_contract.py:205,1101` — import 改 `engine.contract.builder`
+  - `~/.agents/agents/pm_reform_batch/maze_host_engine_probe.py` — 探针只验 init+validate，不再跑 flow
+  - `~/.agents/skills/context-governance/scripts/claim_audit.py:33` — `ENGINE_CMD_RE` 删 `engine\.flow` 分支（否则该字样仍被当作"引擎链路内"而豁免方向盘闸）
+- **口径效果**：「引擎不做执行」由结构缺省变为结构事实——仓内不存在任何图、断点、节点工厂或 runner；执行只属宿主（`assemble → spawn → snapshot`）。`engine_flow_runs.jsonl` 自此只读不写
+- **验证**：pytest `211P/4F` → `194P/4F`（-17 恰为退役的 4 套件；4F 仍是 `test_observe_paradigm_contract::test_registry_carries_*` 存量缺口，零新增失败）；`kernel.py`/`et_contract.py`/`et_sign.py` sha256 与删除前逐字一致；`xj-engine health`/`run`/`workflow init`/`workflow validate` 全部 rc=0；`grep engine\.flow` 代码面归零
 
 ### 废除 headless 图执行通道（用户裁定「可以不要 headless 通道，选 a+b」；计划闸 A + REFORM-GATE 判 A，块文件 ~/.agents/logs/reform_blocks/REFORM-GATE_xj_engine_headless_removal_20261117.md）
 

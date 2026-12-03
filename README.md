@@ -4,6 +4,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/xu-jin-cs/dsh-skills)](https://github.com/xu-jin-cs/dsh-skills/commits/main)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Format: SKILL.md](https://img.shields.io/badge/format-SKILL.md-brightgreen)](#compatibility)
+[![One-click Download](https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E4%B8%8B%E8%BD%BD-ZIP-blue?logo=github)](https://github.com/xu-jin-cs/dsh-skills/archive/refs/heads/main.zip)
 
 **English** | **[中文说明](README_zh.md)**
 
@@ -12,6 +13,19 @@
 > 本仓库并非 MIT 开源协议，为源码可用许可。源码仅供个人非商用学习、本地运行。未经书面授权，禁止公开 Fork 并发布修改版本、商用分发、搭建 SaaS 服务。
 
 Mechanical gates and reusable skills that make LLM coding agents keep their promises — capability evaluation, parallel dispatch, architecture cartography, and a full PM workflow. Plain SKILL.md files, zero lock-in: compatible with DeepSeek Harness, Claude Code, Kimi Code, Codex, and any agent that reads the standard skill format.
+
+## One-click download / 一键下载
+
+```bash
+# whole repo, no git required / 整仓下载，无需 git
+curl -L -o dsh-skills.zip https://github.com/xu-jin-cs/dsh-skills/archive/refs/heads/main.zip && unzip dsh-skills.zip
+
+# git clone / 克隆整仓
+git clone https://github.com/xu-jin-cs/dsh-skills.git
+```
+
+[⬇ Download dsh-skills.zip](https://github.com/xu-jin-cs/dsh-skills/archive/refs/heads/main.zip) · 只取引擎见 [Xj-engine/README.md](Xj-engine/README.md#一键下载)（sparse checkout 约 7,000 行）。
+
 
 
 

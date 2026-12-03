@@ -4,12 +4,26 @@
 [![Last commit](https://img.shields.io/github/last-commit/xu-jin-cs/dsh-skills)](https://github.com/xu-jin-cs/dsh-skills/commits/main)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Format: SKILL.md](https://img.shields.io/badge/format-SKILL.md-brightgreen)](README.md#compatibility)
+[![一键下载](https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E4%B8%8B%E8%BD%BD-ZIP-blue?logo=github)](https://github.com/xu-jin-cs/dsh-skills/archive/refs/heads/main.zip)
 
 **[English](README.md)** | **中文**
 
 > 本仓库并非 MIT 开源协议，为源码可用许可。源码仅供个人非商用学习、本地运行。未经书面授权，禁止公开 Fork 并发布修改版本、商用分发、搭建 SaaS 服务。
 >
 > Important: This repository is NOT open source under the MIT License. This is a Source-Available license. Source code is available for personal non-commercial study and local use only. Publicly forking and releasing modified versions, commercial distribution, and SaaS services are forbidden without written permission.
+
+## 一键下载
+
+```bash
+# 整仓下载，无需 git
+curl -L -o dsh-skills.zip https://github.com/xu-jin-cs/dsh-skills/archive/refs/heads/main.zip && unzip dsh-skills.zip
+
+# 克隆整仓
+git clone https://github.com/xu-jin-cs/dsh-skills.git
+```
+
+[⬇ 下载 dsh-skills.zip](https://github.com/xu-jin-cs/dsh-skills/archive/refs/heads/main.zip) · 只取引擎见 [Xj-engine/README.md](Xj-engine/README.md#一键下载)（sparse checkout 约 7,000 行）。
+
 
 给 LLM 编码 Agent「装上机械门禁」的轻量通用技能包——能力评估、并行调度、架构测绘、PM 全流程工作流。纯文件形态、标准 `SKILL.md`、零依赖零锁定：DeepSeek Harness / Claude Code / Kimi Code / Codex 放进各自技能发现根即生效。
 
