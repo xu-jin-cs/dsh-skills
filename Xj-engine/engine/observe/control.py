@@ -14,7 +14,10 @@ from __future__ import annotations
 from .progress import derive_progress  # noqa: F401  便于调用方一次 import 齐
 
 PAUSE_CHANNELS = {"boundary-block", "sigstop"}
-RERUN_CHANNELS = {"session-resume", "flow-run"}
+# flow-run 于 2026-11-17 废除：引擎只判定与签发、不执行，图执行通道已从引擎删除
+# （REFORM-GATE_xj_engine_flow_strip_20261117）。声明 flow-run 的资产不再静默通过，
+# 在 rerun_plan 里得到明确拒绝 + 迁移指引。
+RERUN_CHANNELS = {"session-resume"}
 LIVE_STATUSES = ("running", "paused", "waiting_input")
 
 
@@ -45,10 +48,14 @@ def rerun_plan(control: dict | None, nodes: list[dict] | None,
     mode：
       continue  —— 任务仍在跑/暂停中，向阻塞中的执行体下发"从该节点接回"
       resume    —— 任务已结束，对**绑定的 zcode 会话**续跑（channel=session-resume）
-      flow-run  —— 已结束，交给引擎 flow 从目标节点重跑（channel=flow-run）
+
+    flow-run 已于 2026-11-17 废除（引擎不执行），launcher_ready 参数保留仅为
+    兼容既有调用方签名，不再影响任何判定。
     """
     ch = (control or {}).get("rerun")
-    if ch not in RERUN_CHANNELS:
+    # flow-run 豁免枚举守卫：让 live 任务的"接回"不受通道废除影响，
+    # 仅在任务已结束、真正需要选续跑通道时才拒绝（见下方分支）。
+    if ch not in RERUN_CHANNELS and ch != "flow-run":
         return {"allowed": False, "channel": ch, "mode": None,
                 "reason": f"该资产未在 workflow.json 声明重跑通道"
                           f"（observe.control.rerun={ch!r}，支持 {sorted(RERUN_CHANNELS)}）"}
@@ -65,17 +72,20 @@ def rerun_plan(control: dict | None, nodes: list[dict] | None,
     # 必须走会话续跑，否则目标节点会永久停在 waiting_input（2026-11-08 评审 P0）。
     if task_status in LIVE_STATUSES and not consumer_dead:
         return {"allowed": True, "channel": ch, "mode": "continue", "reason": ""}
+    if ch == "flow-run":
+        return {"allowed": False, "channel": ch, "mode": None,
+                "reason": "flow-run 重跑通道已于 2026-11-17 废除：引擎只判定与签发、不执行，"
+                          "图执行通道已从引擎删除（原 xj-engine flow run 不存在）。"
+                          "请在资产的 observe.control.rerun 声明为 session-resume"}
     if ch == "session-resume":
         if not session_id:
             return {"allowed": False, "channel": ch, "mode": None,
                     "reason": "该任务没有绑定 zcode 会话 id，无法对应到指定会话；"
                               "请在 ZCode 里重新触发该技能（会重新绑定）"}
         return {"allowed": True, "channel": ch, "mode": "resume", "reason": ""}
-    # flow-run
-    if not launcher_ready:
-        return {"allowed": False, "channel": ch, "mode": None,
-                "reason": "引擎轨未就绪：未配置 SCI_RUNNER_CMD，无法拉起 flow"}
-    return {"allowed": True, "channel": ch, "mode": "flow-run", "reason": ""}
+    # 枚举已在 RERUN_CHANNELS 收口，此处不可达；保留显式拒绝以防未来新增通道漏接线。
+    return {"allowed": False, "channel": ch, "mode": None,
+            "reason": f"重跑通道 {ch!r} 无落地实现（支持 {sorted(RERUN_CHANNELS)}）"}
 
 
 RETRYABLE = {"timeout", "transient", "resource"}

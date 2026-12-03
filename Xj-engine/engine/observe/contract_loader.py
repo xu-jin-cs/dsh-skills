@@ -2,7 +2,7 @@
 
 职责：扫描资产定义里的 `observe:` 块，产出统一节点注册表，供平台 `assets/sync` 入库。
 约束：
-  - 不 import engine.kernel / engine.flow（保持与引擎解耦，可单测）
+  - 不 import engine.kernel（保持与引擎解耦，可单测）
   - 每个 assetKey 只允许一处 observe（双载体 → DUAL_CARRIER 错误，fail-fast）
   - 非法声明（枚举/seq/字段）→ fail-fast 并给 file:line:field
   - 冻结白名单内资产照常入库，但打 frozen 标记（P1 只读展示）
@@ -299,7 +299,7 @@ def _validate_paradigm(asset_key: str, ob: dict, nodes: list[dict]) -> None:
                 raise ContractError(asset_key, "observe.nodes[].mode",
                                     f"{nid} 非法值 {mode!r}（支持 {sorted(lex['nodeModes'])}）")
             if mode == "optional_parallel":
-                g = n.get("parallelGroup")
+                g = n.get("parallelGroup") or n.get("parallel_group")
                 if not g:
                     raise ContractError(asset_key, "observe.nodes[].parallelGroup",
                                         f"{nid} mode=optional_parallel 必须声明 parallelGroup")
@@ -781,7 +781,7 @@ def scan(root: Path = SKILL_ROOT) -> dict:
         if not base.is_dir():
             continue
         for d in sorted(base.iterdir()):
-                if not d.is_dir() or any(x in str(d) for x in ("archive", "__pycache__", ".bak", ".tmp")):
+                if not d.is_dir() or any(x in str(d) for x in ("archive", "__pycache__", ".bak", ".tmp", ".frozen-")):
                     continue
                 carriers = _carriers(d)
                 present = [(c, p, ob) for c, p, ob in carriers if ob]

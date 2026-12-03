@@ -100,6 +100,11 @@ def _normalize(stages: list[dict]) -> list[dict]:
             ],
             "gate": {},
         }
+        # 验收契约必须在执行段可见：deliverables/acceptanceCriteria/timeout 若只留在
+        # source 段，运行期（artifact_validate / 节点验收）拿不到判据，等于声明空转。
+        for key in ("deliverables", "acceptanceCriteria", "timeout"):
+            if s.get(key) is not None:
+                stage[key] = s[key]
         if s.get("parallel_group"):
             stage["parallel_group"] = s["parallel_group"]
         # 语义闸挂载点：编译器读 stage.gate_spec；归一化必须透传，否则声明了也不生效

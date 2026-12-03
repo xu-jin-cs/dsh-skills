@@ -117,6 +117,46 @@ _VALIDATE_CHECK = {
 # 入参契约 JSON Schema（ET 输出规范）
 # ═══════════════════════════════════════════════════════════════
 
+# ── 扩展块：节点链（2026-11-28）──
+_CHAIN_BLOCK = {
+    "type": "object",
+    "description": (
+        "【平台扩展·可选】节点链声明。不传=旧行为（单节点裁决，无回执）。"
+        "声明后本节点必须 content_issue.sign=true，内核在钩子前校验前驱回执，"
+        "并在 success 时签发本节点回执。控制台以回执为准，不读进程状态。"
+    ),
+    "required": ["node_id", "seq"],
+    "properties": {
+        "node_id": {"type": "string", "minLength": 1},
+        "seq": {"type": "integer", "minimum": 1, "description": "链内序号，首节点=1"},
+        "root_trace_id": {
+            "type": ["string", "null"],
+            "description": (
+                "链根 trace：本 run 首节点的 trace_id。缺省等于本节点 trace_id。"
+                "节点各自可有独立 trace_id，链身份以 root_trace_id 为准"
+            ),
+        },
+        "prev_receipt": {
+            "type": ["object", "null"],
+            "description": "上一节点出参 receipt 原样回传；首节点传 null",
+        },
+        "expect_prev_artifact_hash": {
+            "type": ["string", "null"],
+            "description": (
+                "【控制台·交付物替换检测】host 从磁盘实际算出的上游交付物哈希；"
+                "提供时须等于 prev_receipt.artifact_hash，不等即 block"
+                "（说明上游产物被 restore/人工替换，须重跑该节点）"
+            ),
+        },
+        "require_prev": {
+            "type": "boolean",
+            "default": False,
+            "description": "true 时缺 prev_receipt 直接 block（禁止链中断续跑）",
+        },
+    },
+    "additionalProperties": False,
+}
+
 PAYLOAD_SCHEMA: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "AgentEngine Input Payload",
@@ -133,6 +173,8 @@ PAYLOAD_SCHEMA: dict[str, Any] = {
             "type": "string",
             "description": "上游父链路ID，构建完整谱系，可选",
         },
+        # ── 节点链（2026-11-28，可选）──
+        "chain": _CHAIN_BLOCK,
         "artifact": {
             "type": ["object", "string"],
             "description": "Agent原始交付物主体",
@@ -448,6 +490,26 @@ _VALIDATE_RESULT_OUT = {
     },
 }
 
+_RECEIPT_OUT = {
+    "type": ["object", "null"],
+    "description": (
+        "本节点回执（仅在 payload.chain 声明且 code=success 时非 null）："
+        "控制台权威状态源；把整张回执作为下一节点 payload.chain.prev_receipt"
+    ),
+    "properties": {
+        "node_id": {"type": "string"},
+        "seq": {"type": "integer"},
+        "trace_id": {"type": "string"},
+        "root_trace_id": {"type": ["string", "null"]},
+        "artifact_hash": {"type": "string"},
+        "code": {"type": "string"},
+        "algo": {"enum": ["sha256", "hmac-sha256"]},
+        "prev_sig": {"type": ["string", "null"]},
+        "sig": {"type": "string"},
+    },
+    "required": ["node_id", "seq", "trace_id", "artifact_hash", "code", "algo", "sig"],
+}
+
 OUTPUT_SCHEMA: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "AgentEngine Output Contract",
@@ -467,6 +529,7 @@ OUTPUT_SCHEMA: dict[str, Any] = {
             "type": ["object", "null"],
             "description": "签发哈希、时间等凭证",
         },
+        "receipt": _RECEIPT_OUT,
         "delivery": _DELIVERY_OUT,
         "failure_info": _FAILURE_INFO_OUT,
         "audit_meta": {"type": ["object", "null"], "description": "入参审计元数据透传"},

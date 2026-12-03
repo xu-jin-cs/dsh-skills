@@ -60,15 +60,55 @@ def canonical_sign_source(
     )
 
 
+def canonical_sign_source_v2(
+    trace_id: str,
+    artifact: Any,
+    state_meta: dict | None = None,
+    node_id: str | None = None,
+    prev_receipt_sig: str | None = None,
+) -> str:
+    """v2 签名原文（2026-11-28 节点链）：在 v1 三元组上绑 node_id 与前驱回执签名。
+
+    目的：跨节点复用同一份签名不再成立（v1 无 node 维度），且"跳过节点"
+    会因缺少前驱签名而在内核侧被拒。
+    """
+    return json.dumps(
+        {
+            "trace_id": trace_id,
+            "node_id": node_id,
+            "artifact": artifact,
+            "state_meta": state_meta or {},
+            "prev_receipt_sig": prev_receipt_sig,
+        },
+        separators=(",", ":"),
+        sort_keys=True,
+        ensure_ascii=False,
+        default=str,
+    )
+
+
 def compute_signature(
     artifact: Any,
     trace_id: str,
     state_meta: dict | None = None,
     algo: str = "sha256",
     secret: str | bytes | None = None,
+    *,
+    node_id: str | None = None,
+    prev_receipt_sig: str | None = None,
 ) -> str:
-    """按统一规则计算签名。algo ∈ sha256 / hmac-sha256。"""
-    canonical = canonical_sign_source(trace_id, artifact, state_meta)
+    """按统一规则计算签名。algo ∈ sha256 / hmac-sha256。
+
+    2026-11-28：node_id 非 None 时走 v2 签名域（含 node_id + prev_receipt_sig）；
+    留空则与历史 v1 逐字节等价（存量验签不受影响）。
+    """
+    if node_id is None:
+        canonical = canonical_sign_source(trace_id, artifact, state_meta)
+    else:
+        canonical = canonical_sign_source_v2(
+            trace_id, artifact, state_meta,
+            node_id=node_id, prev_receipt_sig=prev_receipt_sig,
+        )
     if algo == "hmac-sha256":
         key: bytes
         if secret:
@@ -107,8 +147,73 @@ def verify_issue(
         return False
     try:
         expected = compute_signature(
-            artifact, trace_id, state_meta=state_meta, algo=algo, secret=secret
+            artifact, trace_id, state_meta=state_meta, algo=algo, secret=secret,
+            node_id=issue_meta.get("node_id"),
+            prev_receipt_sig=issue_meta.get("prev_receipt_sig"),
         )
     except Exception:
         return False
     return hmac.compare_digest(expected, str(signature))
+
+
+# ═══════════════════════════════════════════════════════════════
+# 节点回执（receipt）签发 / 验签 — 2026-11-28 链式执行
+# ═══════════════════════════════════════════════════════════════
+#
+# 回执是控制台的权威状态源：{node_id, seq, trace_id, artifact_hash, code,
+# algo, prev_sig, sig}。sig 覆盖除 sig 外全部字段 → 改任一字段即失效。
+# 下一节点把整张上一节点回执放进 payload.chain.prev_receipt，内核可只凭
+# 回执本身（不需要上游交付物原文）验真，从而在无状态前提下防伪造/防跳过。
+
+def artifact_hash(artifact: Any) -> str:
+    """交付物内容哈希（sha256，canonical 规则与签名原文一致）。"""
+    canonical = json.dumps(
+        artifact, separators=(",", ":"), sort_keys=True,
+        ensure_ascii=False, default=str,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def receipt_canonical(receipt: dict[str, Any]) -> str:
+    """回执签名原文：除 sig 外全部字段（canonical 序列化）。"""
+    body = {k: v for k, v in receipt.items() if k != "sig"}
+    return json.dumps(
+        body, separators=(",", ":"), sort_keys=True,
+        ensure_ascii=False, default=str,
+    )
+
+
+def sign_receipt(
+    receipt: dict[str, Any],
+    algo: str = "sha256",
+    secret: str | bytes | None = None,
+) -> str:
+    """签发回执。algo ∈ sha256 / hmac-sha256（hmac 缺 secret 时走内核默认密钥）。"""
+    src = receipt_canonical(receipt)
+    if algo == "hmac-sha256":
+        key: bytes
+        if secret:
+            key = secret.encode("utf-8") if isinstance(secret, str) else secret
+        else:
+            key = default_secret()
+        return hmac.new(key, src.encode("utf-8"), hashlib.sha256).hexdigest()
+    if algo == "sha256":
+        return hashlib.sha256(src.encode("utf-8")).hexdigest()
+    raise ValueError(f"不支持的回执签名算法: {algo}")
+
+
+def verify_receipt(
+    receipt: Any,
+    secret: str | bytes | None = None,
+) -> bool:
+    """验回执：重算 sig 并比对。任何异常（含密钥缺失）一律判 False。"""
+    if not isinstance(receipt, dict) or not receipt.get("sig"):
+        return False
+    algo = receipt.get("algo", "sha256")
+    if algo not in ("sha256", "hmac-sha256"):
+        return False
+    try:
+        expected = sign_receipt(receipt, algo=algo, secret=secret)
+    except Exception:
+        return False
+    return hmac.compare_digest(expected, str(receipt["sig"]))

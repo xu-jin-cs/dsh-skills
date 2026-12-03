@@ -31,14 +31,44 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any, Callable
 
-from . import audit as _audit
-from . import task as _task
+from . import audit as _default_audit
+from . import task as _default_task
+
+# ── 宿主端口（2026-11-28 内核收敛）─────────────────────────────
+# kernel 不再硬绑宿主 DB 层：默认用本包自带的 audit/task，宿主启动时可 bind() 换成
+# 自己的实现（harness 的 audit 写 backend.database）。端口只有 4 个方法：
+#   audit: is_bound() / emit_hook_event()      task: run_task_action()
+_audit = _default_audit
+_task = _default_task
+_DEFAULT_SIGN_ALGO: str | None = None
+
+
+def bind(*, audit=None, task=None, default_sign_algo: str | None = None) -> None:
+    """绑定宿主实现（幂等，启动时调一次）。
+
+    - audit / task：见上；不传则保持当前绑定
+    - default_sign_algo：payload 未显式给 sign_algo 时的默认算法
+      （harness 沿用 K2 = hmac-sha256；本包默认仍 sha256，不改变存量调用方）
+    """
+    global _audit, _task, _DEFAULT_SIGN_ALGO
+    if audit is not None:
+        _audit = audit
+    if task is not None:
+        _task = task
+    if default_sign_algo is not None:
+        _DEFAULT_SIGN_ALGO = default_sign_algo
 from .et_contract import (
     ContractViolationError,
     validate_output,
     validate_payload,
 )
-from .et_sign import default_secret, compute_signature
+from .et_sign import (
+    artifact_hash,
+    compute_signature,
+    default_secret,
+    sign_receipt,
+    verify_receipt,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -582,6 +612,8 @@ def _content_fingerprint(artifact: Any) -> str:
 def _run_content_issue(
     spec: dict[str, Any], artifact: Any, trace_id: str,
     state_spec: dict[str, Any] | None = None,
+    node_id: str | None = None,
+    prev_receipt_sig: str | None = None,
 ) -> tuple[Any, dict[str, Any]]:
     """返回 (signed_artifact, issue_meta)。
 
@@ -594,7 +626,7 @@ def _run_content_issue(
     signed = artifact
 
     if spec.get("sign"):
-        algo = spec.get("sign_algo", "sha256")
+        algo = spec.get("sign_algo") or _DEFAULT_SIGN_ALGO or "sha256"
         sign_state = (
             {
                 "current_state": state_spec.get("current_state"),
@@ -617,12 +649,21 @@ def _run_content_issue(
         signature = compute_signature(
             signed, trace_id, state_meta=sign_state, algo=algo,
             secret=secret,
+            node_id=node_id,
+            prev_receipt_sig=prev_receipt_sig,
         )
         issue_meta.update({
             "algo": algo,
             "signature": signature,
             "issued_at": datetime.now(timezone.utc).isoformat(),
         })
+        if node_id is not None:
+            # v2 签名域：验签方必须知道 node 与前驱，随 issue_meta 一起下发
+            issue_meta.update({
+                "sig_version": 2,
+                "node_id": node_id,
+                "prev_receipt_sig": prev_receipt_sig,
+            })
     return signed, issue_meta
 
 
@@ -735,6 +776,60 @@ def _apply_delivery(
 
 
 # ═══════════════════════════════════════════════════════════════
+# 节点链前置校验（2026-11-28）：伪造 / 跳节点 / 换产物在此拦下
+# ═══════════════════════════════════════════════════════════════
+
+def _verify_chain(payload: dict[str, Any]) -> tuple[bool, str]:
+    """只凭回执本身验真（不需要上游交付物原文），保持内核无状态。
+
+    校验顺序：必带签名 → 前驱存在（按 require_prev）→ trace 同链 →
+    前驱为 success → 前驱回执签名有效（防伪造）→ seq 连续（防跳节点）。
+    """
+    chain = payload.get("chain") or {}
+    trace_id = payload["trace_id"]
+    if not (payload.get("content_issue") or {}).get("sign"):
+        return False, "chain_requires_signing: 声明节点链必须同时声明 content_issue.sign=true"
+    if chain.get("node_id") is None or chain.get("seq") is None:
+        return False, "chain_incomplete: chain 必须含 node_id 与 seq"
+    prev = chain.get("prev_receipt")
+    if prev is None:
+        if chain.get("require_prev"):
+            return False, "chain_prev_missing: 声明 require_prev=true 但未提供 prev_receipt"
+        return True, ""
+    if not isinstance(prev, dict):
+        return False, "chain_prev_invalid: prev_receipt 必须是对象"
+    # 链身份 = root_trace_id（首节点 trace），不是本节点 trace：
+    # 各节点可有独立 trace_id（host 按段生成），跨链冒用仍被 root 不一致拦下。
+    root_trace = chain.get("root_trace_id") or trace_id
+    prev_root = prev.get("root_trace_id") or prev.get("trace_id")
+    if prev_root != root_trace:
+        return False, (
+            f"chain_trace_mismatch: prev.root_trace_id={prev_root!r} ≠ "
+            f"root_trace_id={root_trace!r}（跨链冒用）")
+    if prev.get("code") != "success":
+        return False, f"chain_prev_not_success: prev.code={prev.get('code')!r}"
+    # 验前驱回执：密钥随 payload 走（hmac 场景下不能用进程默认密钥，
+    # 否则按 payload.secret 签出来的回执会被判伪造）
+    _chain_secret = (payload.get("content_issue") or {}).get("secret")
+    if not verify_receipt(prev, secret=_chain_secret):
+        return False, "chain_prev_forged: 前驱回执签名无效（伪造或篡改）"
+    # 交付物替换检测：host 用磁盘上实际的上游产物算 hash，与回执里登记的比。
+    # 只传回执、不传实算值时本项跳过（那是调用方自愿放弃替换检测）。
+    expect_hash = chain.get("expect_prev_artifact_hash")
+    if expect_hash and expect_hash != prev.get("artifact_hash"):
+        return False, (
+            f"chain_artifact_stale: 上游交付物实算哈希 {str(expect_hash)[:12]}… ≠ "
+            f"回执登记 {str(prev.get('artifact_hash'))[:12]}…"
+            "（上游产物已被替换/回滚，须重跑该节点）")
+    prev_seq = prev.get("seq")
+    if isinstance(prev_seq, int) and chain["seq"] != prev_seq + 1:
+        return False, (
+            f"chain_seq_gap: seq={chain['seq']} ≠ prev.seq+1={prev_seq + 1}"
+            "（疑似跳过节点）")
+    return True, ""
+
+
+# ═══════════════════════════════════════════════════════════════
 # 内核唯一入口
 # ═══════════════════════════════════════════════════════════════
 
@@ -784,6 +879,19 @@ def _et_inner(payload: dict[str, Any]) -> dict[str, Any]:
         if not resource_out["pass"]:
             code = "block"
             error_msg = "; ".join(resource_out["violations"])
+
+    # ── 节点链前置校验（2026-11-28）：任何钩子之前，伪造/跳节点已出局 ──
+    if code == "success" and payload.get("chain"):
+        chain_ok, chain_reason = _verify_chain(payload)
+        if not chain_ok:
+            code = "block"
+            error_msg = chain_reason
+            # 链拦截同样落审计：否则控制台/复盘看不到"为什么这个节点被拦"
+            _emit_hook_audit("chain", trace_id, "block",
+                             rule_hits=[{"message": chain_reason}],
+                             reason=chain_reason, elapsed_ms=0.0)
+        else:
+            _emit_hook_audit("chain", trace_id, "pass", elapsed_ms=0.0)
 
     # ── 固定钩子时序 ──
     if code == "success":
@@ -842,9 +950,12 @@ def _et_inner(payload: dict[str, Any]) -> dict[str, Any]:
                         code = "block"
                         error_msg = gate_result["reason"]
                 elif hook == "content_issue":
+                    _chain = payload.get("chain") or {}
                     signed_artifact, issue_meta = _run_content_issue(
                         spec, artifact, trace_id,
                         state_spec=payload.get("state_intercept"),
+                        node_id=_chain.get("node_id"),
+                        prev_receipt_sig=((_chain.get("prev_receipt") or {}).get("sig")),
                     )
 
             t0 = time.monotonic()
@@ -931,6 +1042,27 @@ def _et_inner(payload: dict[str, Any]) -> dict[str, Any]:
     ):
         delivery_out["next_handler"] = payload["failure_policy"]["fallback_target"]
 
+    # ── 节点回执（2026-11-28）：控制台的权威状态源，非进程状态 ──
+    receipt: dict[str, Any] | None = None
+    if payload.get("chain") and code == "success":
+        _chain_out = payload["chain"]
+        _algo_out = (issue_meta or {}).get("algo", "sha256")
+        _secret_out = (payload.get("content_issue") or {}).get("secret")
+        if _algo_out == "hmac-sha256" and not _secret_out:
+            _secret_out = _kernel_secret()
+        receipt = {
+            "node_id": _chain_out.get("node_id"),
+            "seq": _chain_out.get("seq"),
+            "trace_id": trace_id,
+            "root_trace_id": _chain_out.get("root_trace_id") or trace_id,
+            "artifact_hash": artifact_hash(
+                signed_artifact if signed_artifact is not None else artifact),
+            "code": code,
+            "algo": _algo_out,
+            "prev_sig": ((_chain_out.get("prev_receipt") or {}).get("sig")),
+        }
+        receipt["sig"] = sign_receipt(receipt, algo=_algo_out, secret=_secret_out)
+
     out: dict[str, Any] = {
         "code": code,
         "trace_id": trace_id,
@@ -945,6 +1077,7 @@ def _et_inner(payload: dict[str, Any]) -> dict[str, Any]:
         ),
         "resource": resource_out,
         "issue_meta": issue_meta,
+        "receipt": receipt,
         "delivery": delivery_out,
         "failure_info": failure_info,
         "audit_meta": payload.get("audit_meta"),

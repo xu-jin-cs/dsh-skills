@@ -34,8 +34,11 @@ python3 <plugin_bin>/snapshot_manager.py snapshot \
 
 ## 3. 留痕
 
-引擎节点自行写 `~/.agents/logs/stage_isolation.jsonl`（assemble/spawn/snapshot）与
-`~/.agents/logs/engine_flow_runs.jsonl`（run_start/run_complete）。
+宿主侧运行时（`~/.agents/skills/pm-direct/scripts/stage_exec.py`、`flow_kernel.py`）写
+`~/.agents/logs/stage_isolation.jsonl`（assemble/spawn/snapshot）。
+2026-11-17 引擎图执行通道删除后，**引擎不再写任何 stage 台账**：原
+`~/.agents/logs/engine_flow_runs.jsonl`（run_start/run_complete）随 `flow run` 一并废止，
+该文件此后只读不写，不得再作为"引擎跑过"的证据。
 宿主若自行调用运行时，必须写同一格式的 assemble/spawn 事件，否则 `engine_entry` 闸判 B。
 
 ## 4. 替换

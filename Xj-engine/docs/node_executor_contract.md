@@ -38,7 +38,8 @@
 1. **引擎裁决不可绕过**：执行器产物必须满足 flow.yml deliverables Schema 并照常过
    flow_kernel + ET 门禁——执行器没有绿色通道，`validate_result` 通过 ≠ 可流转。
 2. **两层状态机不混**：执行器内部控制流（如子图条件边）是"干活流程"；
-   引擎状态机 allowed_pairs（FlowStatus 枚举实测 17 值，engine/flow/state.py）是"合法流转"——禁止在执行器内触发状态机跃迁
+   引擎状态机 allowed_pairs 由 `et_contract` 的 `state_intercept` 契约承载（原
+   `engine/flow/state.py` 的 FlowStatus 枚举已随图通道于 2026-11-17 删除）是"合法流转"——禁止在执行器内触发状态机跃迁
    （例如子图里直接推进"部署"即越权）。
 3. **执行轨迹必须落盘**：trace_path 指向子图运行轨迹（所选框架 checkpoint/trace 或自实现日志），
    写入 output_delivery/<节点>/，供证据链门禁（md5 防复用/audit）核验；无轨迹 = 证据链断。

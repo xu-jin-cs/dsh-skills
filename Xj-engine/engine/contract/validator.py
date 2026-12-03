@@ -34,10 +34,33 @@ def validate(path: str) -> list[str]:
 
     if set(order) != set(stages):
         errs.append(f"topo_order 与 stages 不一致: order={order} stages={sorted(stages)}")
+    # 验收契约（2026-11-17）：source 段已声明的 deliverables/acceptanceCriteria
+    # 必须在执行段可见；缺失判为构建期字段丢失（不是要求所有资产补声明）。
+    _src = wf.get("source") or {}
+    _src_stages = _src.get("stages") or []
+    if isinstance(_src_stages, dict):
+        src_by_id = _src_stages
+    else:
+        src_by_id = {s.get("stage_id"): s for s in _src_stages if isinstance(s, dict)}
     for sid in order:
         if sid not in stage_dirs:
             errs.append(f"stage_dirs 缺 {sid}")
-        for dep in (stages[sid].get("depends_on") or []):
+        st = stages[sid]
+        src = src_by_id.get(sid) or {}
+        dels = st.get("deliverables") or []
+        if src.get("deliverables") and not dels:
+            errs.append(f"{sid} 构建期丢失 deliverables（source 已声明）")
+        for d in (dels if isinstance(dels, list) else []):
+            if not isinstance(d, dict) or not str(d.get("filename") or "").strip():
+                errs.append(f"{sid}.deliverables 缺 filename")
+        acs = st.get("acceptanceCriteria") or []
+        if src.get("acceptanceCriteria") and not acs:
+            errs.append(f"{sid} 构建期丢失 acceptanceCriteria（source 已声明）")
+        bad = [a.get("kind") for a in (acs if isinstance(acs, list) else [])
+               if not isinstance(a, dict) or a.get("kind") not in ("expr", "assert")]
+        if bad:
+            errs.append(f"{sid}.acceptanceCriteria kind 非法: {bad}")
+        for dep in (st.get("depends_on") or []):
             if dep not in stages:
                 errs.append(f"{sid} 依赖未定义: {dep}")
             elif order.index(dep) > order.index(sid):

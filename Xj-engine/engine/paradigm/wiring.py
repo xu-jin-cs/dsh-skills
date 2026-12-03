@@ -17,7 +17,7 @@ REPORT_FILE = spec.LOG_DIR / "paradigm_wiring_report.json"
 # kind: security/cost = 阻断类（strict 下必须阻断）；experience = 可降级
 MANIFEST = [
     {"field": "plan.mode", "kind": "cost",
-     "consumer": "engine/flow/workflow_compiler.py#compile_workflow_json",
+     "consumer": "engine/contract/compile.py#compile_workflow_json",
      "status": "partial",
      "note": "编排只消费 workflow.stages/topo_order；模板 pipeline.taskTree 尚无执行器读取"},
     {"field": "tool.mode/tool_spec", "kind": "security",
