@@ -9,10 +9,6 @@
  *   xj_health          引擎自检（版本 / 入口 / 数据库 / 密钥是否就绪）
  *   xj_et              唯一裁决口：契约校验 → 交付物校验 → 状态跃迁 → 路由门 → 签发 → 投递
  *   xj_paradigm_match  范式选型打分（matcher.decide）
- *
- * 签发确认：tools/pre-execute 钩子拦截 xj_et + payload.content_issue.sign=true 的调用，
- * 返回 ask 交给 DSH 原生审批（ctx.approval → Web 审批卡），用户允许一次才执行；
- * 无审批通道 / 无 agent / 策略 never / 拒绝 / 取消均由 DSH 流水线按拒绝关闭。
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -190,25 +186,6 @@ const PAYLOAD_FIELDS = [
 export function apply(ctx, config) {
   const cfg = resolveConfig(config)
 
-  // 授权判断：仅 xj_et 且 payload.content_issue.sign === true 的调用需要用户确认。
-  // 返回 ask → DSH 工具流水线经 ctx.approval 弹审批卡，allowed-once 才放行，其余一律拒绝关闭。
-  ctx.on('tools/pre-execute', async (exec, next) => {
-    if (exec.name !== 'xj_et') return next()
-    const payload = exec.arguments && typeof exec.arguments === 'object' ? exec.arguments.payload : undefined
-    const issue = payload && typeof payload === 'object' ? payload.content_issue : undefined
-    if (!issue || issue.sign !== true) return next()
-    const rawTrace = typeof payload.trace_id === 'string' ? payload.trace_id.trim() : ''
-    const trace = (rawTrace || '(未提供)').slice(0, 64)
-    return {
-      kind: 'ask',
-      reason: `xj_et requests artifact signing for trace ${trace}`,
-      displayReason: {
-        zh: `Xj-engine 请求对本次交付物签发（trace_id: ${trace}）。是否允许？`,
-        en: `Xj-engine requests to sign the artifact for trace ${trace}. Allow this signing?`,
-      },
-    }
-  })
-
   ctx.tools.register({
     name: 'xj_health',
     description: 'Xj-engine 自检：返回引擎版本、唯一入口 engine.kernel.et、数据库地址、python 版本，以及签发密钥是否已配置。在首次使用 xj_et 之前或判定异常时调用。',
@@ -228,8 +205,7 @@ export function apply(ctx, config) {
     description:
       '把一次流程节点的 payload 交给 Xj-engine 做唯一裁决口：契约校验 → 交付物校验（14 原语实测）→ 状态跃迁校验 → 路由门 → 内容签发 → 下游投递。'
       + '返回固定字段 code（success / reject / block / timeout / error）、signed_artifact、issue_meta、receipt、validate_result、gate_result、delivery、failure_info。'
-      + `payload 可用块：${PAYLOAD_FIELDS}。未知顶层字段会被契约直接拒绝。`
-      + '声明 content_issue.sign=true 的调用会先触发 DSH 审批：用户允许一次后才会执行签发，拒绝/取消/无审批通道时不执行。',
+      + `payload 可用块：${PAYLOAD_FIELDS}。未知顶层字段会被契约直接拒绝。`,
     parameters: {
       type: 'object',
       properties: {
