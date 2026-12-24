@@ -1,6 +1,6 @@
 {
   "name": "dsh-bundle-xj-engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Xj-engine adjudication engine for DeepSeek Harness: admission, signing, delivery gates and audit as native tools / 面向 DSH 的裁决引擎",
   "keywords": [
     "xj-engine",
