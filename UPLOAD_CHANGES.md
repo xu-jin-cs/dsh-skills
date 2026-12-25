@@ -3,6 +3,13 @@
 > 本文件记录 dsh-skills 仓库每次对外上传/同步的主要变更。
 > 之后每次上传前必须同步更新本文件。
 
+## 2026-12-25 · 协议更换：自定义源码可用许可 → MIT License
+
+- 用户裁定：仓库协议改为 MIT 开源协议，并同步修改全部协议说明。
+- `LICENSE` 全文替换为标准 MIT 文本（Copyright (c) 2026 xu-jin-cs）；`LICENSE-zh.md` 换为 MIT 中文对照（英文为准）。
+- 主 README 双语：badge 换 MIT，顶部「非 MIT / 源码可用」警示块改为 MIT 开源说明；License 节改写为 MIT 允许事项与保留声明条件。
+- 各子目录 README（parallel-dispatch / gate-switch / archmap / docs / examples / Xj-engine）协议行同步改为 MIT；`Xj-engine-cordis/LICENSE` 同步为 MIT，`package.json` 的 `license` 字段改为 `MIT`；`SECURITY.md` 范围说明同步改为 MIT 开源项目。
+
 ## 2026-11-17 · 协议更换：CC BY-NC-SA 4.0 → 自定义源码可用许可（Source-Available）
 
 ### 1. 裁定变更

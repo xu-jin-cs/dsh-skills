@@ -20,4 +20,4 @@
 
 ---
 
-License: [Custom Source-Available](../LICENSE) (中文对照: [LICENSE-zh.md](../LICENSE-zh.md)) — personal non-commercial local use; no public forks, commercial distribution, or SaaS without written permission. Author: [xu-jin-cs](https://github.com/xu-jin-cs).
+License: [MIT](../LICENSE) (中文对照: [LICENSE-zh.md](../LICENSE-zh.md)). Author: [xu-jin-cs](https://github.com/xu-jin-cs).

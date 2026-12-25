@@ -72,4 +72,4 @@ spec 就是普通 JSON——放进你本地安装的 `specs/` 即可，引擎在
 
 ---
 
-许可：[自定义源码可用许可](../LICENSE)（中文对照：[LICENSE-zh.md](../LICENSE-zh.md)）——仅供个人非商用本地使用；未经书面授权禁止公开 Fork、商用分发、SaaS 服务。作者 [xu-jin-cs](https://github.com/xu-jin-cs)。
+许可：[MIT 许可协议](../LICENSE)（中文对照：[LICENSE-zh.md](../LICENSE-zh.md)）。作者 [xu-jin-cs](https://github.com/xu-jin-cs)。

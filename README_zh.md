@@ -1,6 +1,6 @@
 # dsh-skills
 
-[![License: Custom Source-Available](https://img.shields.io/badge/License-Custom%20Source--Available-orange)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/xu-jin-cs/dsh-skills)](https://github.com/xu-jin-cs/dsh-skills/commits/main)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Format: SKILL.md](https://img.shields.io/badge/format-SKILL.md-brightgreen)](README.md#compatibility)
@@ -8,9 +8,9 @@
 
 **[English](README.md)** | **中文**
 
-> 本仓库并非 MIT 开源协议，为源码可用许可。源码仅供个人非商用学习、本地运行。未经书面授权，禁止公开 Fork 并发布修改版本、商用分发、搭建 SaaS 服务。
+> 本仓库基于 [MIT 许可协议](LICENSE) 开源。可自由使用、复制、修改、分发和商用，只需保留版权声明与许可声明。
 >
-> Important: This repository is NOT open source under the MIT License. This is a Source-Available license. Source code is available for personal non-commercial study and local use only. Publicly forking and releasing modified versions, commercial distribution, and SaaS services are forbidden without written permission.
+> Open source under the [MIT License](LICENSE). Free to use, copy, modify, distribute, and sell, provided the copyright and permission notice is retained.
 
 ## 一键下载
 
@@ -229,7 +229,7 @@ python3 -m py_compile $(find . -name '*.py' -not -path './.git/*')
 
 ## License
 
-自定义**源码可用**许可——全文见 [LICENSE](LICENSE)（英文为准），中文对照见 [LICENSE-zh.md](LICENSE-zh.md)。非 MIT、非 CC BY-NC-SA，亦非经 OSI 批准的开源许可。
+[MIT 许可协议](LICENSE)——全文见 [LICENSE](LICENSE)（英文为准），中文对照见 [LICENSE-zh.md](LICENSE-zh.md)。MIT 是经 OSI 批准的开源许可协议。
 
-- **允许**：查看、学习、本地非商用运行；仅为自身内部非商用目的修改。
-- **未经版权持有人事先书面授权禁止**（联系：https://github.com/xu-jin-cs）：Fork 后将修改版作为独立公开仓库发布；售卖、商业分发、转授权本软件或衍生品；基于本软件提供 SaaS / 在线服务或其他商业服务。
+- **允许**：不受限制地使用、复制、修改、合并、发布、分发、再许可和/或销售本软件副本。
+- **条件**：上述版权声明和本许可声明须包含在本软件的所有副本或主要部分中。

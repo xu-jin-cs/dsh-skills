@@ -10,7 +10,7 @@
 
 ## 范围说明
 
-本仓库为 Source-Available 可见源项目（非 OSI 开源协议，见根目录 LICENSE）。插件设计边界如实声明：
+本仓库为 MIT 开源项目（见根目录 LICENSE）。插件设计边界如实声明：
 
 - 插件运行时零网络、零第三方依赖，资产为明文 JSON（明文即本意，非漏洞）；
 - `xujin-engine sign` 的防伪强度依赖环境变量 `AGENT_ENGINE_SECRET` 的保密性，请勿将该密钥提交到任何仓库；

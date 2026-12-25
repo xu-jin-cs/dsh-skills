@@ -1,6 +1,6 @@
 # dsh-skills
 
-[![License: Custom Source-Available](https://img.shields.io/badge/License-Custom%20Source--Available-orange)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/xu-jin-cs/dsh-skills)](https://github.com/xu-jin-cs/dsh-skills/commits/main)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Format: SKILL.md](https://img.shields.io/badge/format-SKILL.md-brightgreen)](#compatibility)
@@ -8,9 +8,9 @@
 
 **English** | **[中文说明](README_zh.md)**
 
-> Important: This repository is NOT open source under the MIT License. This is a Source-Available license. Source code is available for personal non-commercial study and local use only. Publicly forking and releasing modified versions, commercial distribution, and SaaS services are forbidden without written permission.
+> Open source under the [MIT License](LICENSE). Free to use, copy, modify, distribute, and sell, provided the copyright and permission notice is retained.
 >
-> 本仓库并非 MIT 开源协议，为源码可用许可。源码仅供个人非商用学习、本地运行。未经书面授权，禁止公开 Fork 并发布修改版本、商用分发、搭建 SaaS 服务。
+> 本仓库基于 [MIT 许可协议](LICENSE) 开源。可自由使用、复制、修改、分发和商用，只需保留版权声明与许可声明。
 
 Mechanical gates and reusable skills that make LLM coding agents keep their promises — capability evaluation, parallel dispatch, architecture cartography, and a full PM workflow. Plain SKILL.md files, zero lock-in: compatible with DeepSeek Harness, Claude Code, Kimi Code, Codex, and any agent that reads the standard skill format.
 
@@ -175,8 +175,6 @@ Every release passes a pre-publish compatibility checklist (portable paths / zer
 
 ## License
 
-Custom Source-Available license — see [https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE](https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE) (Chinese version: [https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE-zh.md](https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE-zh.md)). Not MIT, not CC BY-NC-SA, not an OSI-approved open source license.
+[MIT License](LICENSE) — see [https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE](https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE) (Chinese reference: [https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE-zh.md](https://github.com/xu-jin-cs/dsh-skills/blob/main/LICENSE-zh.md)). MIT is an OSI-approved open source license.
 
-Allowed: view, study, and run the Software locally for non-commercial, personal internal use; internal modifications for your own use.
-
-Forbidden without prior written permission (contact: [https://github.com/xu-jin-cs](https://github.com/xu-jin-cs)): publishing modified versions as a separate public repository; selling, commercially distributing, or sublicensing the Software or its derivatives; providing SaaS, online, or other commercial services based on it.
+Anyone is free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, provided the copyright notice and this permission notice are included in all copies or substantial portions of the Software.

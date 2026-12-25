@@ -133,4 +133,4 @@ echo '{"op":"et","payload":{"trace_id":"t1","artifact":{"content":"hi"},"content
 - 插件不读会话、不落盘、不记录工具调用；审计在引擎的 `engine_audit_events` 表里，按 `trace_id` 复现。
 - 一个 Python 进程处理一次调用，无常驻状态，进程可随时被杀。
 
-许可：见仓库根 [`../LICENSE`](../LICENSE)。
+许可：MIT，见仓库根 [`../LICENSE`](../LICENSE)。

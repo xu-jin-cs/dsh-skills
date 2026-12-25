@@ -39,7 +39,7 @@
     "directory": "Xj-engine-cordis"
   },
   "author": "xu-jin-cs",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "type": "module",
   "main": "index.js",
   "exports": {

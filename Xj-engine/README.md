@@ -1,6 +1,6 @@
 # Xj-engine — 单一裁决口的 Agent 引擎内核
 
-[![License: Custom Source-Available](https://img.shields.io/badge/License-Custom%20Source--Available-orange)](../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![一键下载](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E6%95%B4%E4%BB%93-blue?logo=github)](https://github.com/xu-jin-cs/dsh-skills/archive/refs/heads/main.zip)
 
@@ -331,4 +331,4 @@ pytest -q
 
 ---
 
-许可：[自定义源码可用许可](../LICENSE)（[中文对照](../LICENSE-zh.md)）——仅供个人非商用本地使用；未经书面授权禁止公开 Fork、商用分发、SaaS 服务。作者 [xu-jin-cs](https://github.com/xu-jin-cs)。
+许可：[MIT 许可协议](../LICENSE)（[中文对照](../LICENSE-zh.md)）。作者 [xu-jin-cs](https://github.com/xu-jin-cs)。
