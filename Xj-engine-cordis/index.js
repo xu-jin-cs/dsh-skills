@@ -4,6 +4,8 @@
  * 职责边界：
  *   插件只做「传输」——把模型给的 payload 交给 Python 侧的 engine.kernel.et()，
  *   再把引擎原样出参作为工具结果返回。不做本地裁决、不缓存、不重试。
+ *   唯一的本地动作是宿主配置层的签发范围闸 signScope：只在转发前拦下
+ *   超范围的 content_issue.sign=true（默认 off），不替代引擎自身的钩子与契约。
  *
  * 注册三个原生 JSON-Schema 工具：
  *   xj_health          引擎自检（版本 / 入口 / 数据库 / 密钥是否就绪）
@@ -22,13 +24,26 @@ export const inject = ['tools']
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const MAX_STDOUT_BYTES = 8 * 1024 * 1024
 const MAX_STDERR_BYTES = 64 * 1024
+const SIBLING_ENGINE_DIR = resolve(HERE, '..', 'Xj-engine')
+
+/**
+ * 本机路径缺省值：环境变量 → 插件同级 ../Xj-engine（仓库检出布局）→ $HOME 约定位置。
+ * 不写死任何个人绝对路径；均可在 cordis.patch.yml / profile 覆盖层里配置。
+ */
+function defaultEngineDir() {
+  if (process.env.XJ_ENGINE_DIR) return process.env.XJ_ENGINE_DIR
+  if (existsSync(SIBLING_ENGINE_DIR)) return SIBLING_ENGINE_DIR
+  return join(homedir(), 'dsh-skills', 'Xj-engine')
+}
 
 const DEFAULTS = {
-  python: join(homedir(), '.venvs', 'xj-engine', 'bin', 'python'),
-  engineDir: resolve(HERE, '..', '..'),
+  python: process.env.XJ_ENGINE_PYTHON || join(homedir(), '.venvs', 'xj-engine', 'bin', 'python'),
+  engineDir: defaultEngineDir(),
   timeoutMs: 30_000,
-  secretFile: join(homedir(), '.dsh', 'xj-engine.secret'),
+  secretFile: process.env.XJ_ENGINE_SECRET_FILE || join(homedir(), '.dsh', 'xj-engine.secret'),
 }
+
+const SIGN_SCOPE_MODES = ['off', 'whitelist', 'all']
 
 /** 把 `~/x` 这类路径展开成绝对路径。 */
 function expandHome(value) {
@@ -38,20 +53,111 @@ function expandHome(value) {
   return value
 }
 
+function stringList(value) {
+  if (!Array.isArray(value)) return []
+  return value.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
+}
+
+/**
+ * 解析插件层的签发范围闸（位于模型 payload 之外的宿主配置，模型无法自行放宽）。
+ * 兼容两种写法：signScope: 'off' | 'whitelist' | 'all'，或
+ * signScope: { mode, routes, tracePrefixes, nodeIds }。缺省 / 非法值一律按最严的 off。
+ */
+function resolveSignScope(raw) {
+  const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  const rawMode = typeof raw === 'string' ? raw : input.mode
+  const mode = SIGN_SCOPE_MODES.includes(rawMode) ? rawMode : 'off'
+  return {
+    mode,
+    routes: stringList(input.routes),
+    tracePrefixes: stringList(input.tracePrefixes),
+    nodeIds: stringList(input.nodeIds),
+  }
+}
+
 /** 合并默认配置；所有路径在 apply 时一次性解析，运行期不再读配置。 */
 function resolveConfig(raw) {
   const input = raw && typeof raw === 'object' ? raw : {}
   const engineDir = expandHome(input.engineDir) || DEFAULTS.engineDir
   const python = expandHome(input.python) || DEFAULTS.python
   const timeoutMs = Number.isFinite(input.timeoutMs) ? input.timeoutMs : DEFAULTS.timeoutMs
+  const dbUrl = (typeof input.dbUrl === 'string' && input.dbUrl)
+    || process.env.XJ_ENGINE_DB_URL
+    || `sqlite:///${join(engineDir, 'data', 'engine.db')}`
   return {
     engineDir,
     python,
     timeoutMs,
     secretFile: expandHome(input.secretFile) || DEFAULTS.secretFile,
     secret: typeof input.secret === 'string' ? input.secret : '',
-    dbUrl: typeof input.dbUrl === 'string' && input.dbUrl ? input.dbUrl : `sqlite:///${join(engineDir, 'data', 'engine.db')}`,
+    dbUrl,
     runner: join(HERE, 'runner.py'),
+    signScope: resolveSignScope(input.signScope),
+  }
+}
+
+/** 该 payload 是否声明要签发（与引擎一致：content_issue.sign 为真即声明）。 */
+function wantsSign(payload) {
+  return Boolean(payload.content_issue && typeof payload.content_issue === 'object' && payload.content_issue.sign)
+}
+
+/**
+ * 判断这次「声明签发」是否落在宿主配置的签发范围内。
+ * off → 一律拒绝；all → 一律放行；whitelist → 配置了的维度必须全部命中（AND），
+ * 三个维度全空按拒绝处理（fail-closed）。
+ */
+function checkSignScope(scope, payload) {
+  if (scope.mode === 'all') return { allow: true, reason: '' }
+  if (scope.mode !== 'whitelist') {
+    return { allow: false, reason: 'signScope.mode=off：插件已禁止自动签发（content_issue.sign=true 在转发前被拦截）' }
+  }
+  const checks = []
+  if (scope.routes.length) {
+    const route = payload.gate_guard?.route ?? null
+    checks.push({
+      ok: scope.routes.includes(route),
+      detail: `gate_guard.route=${JSON.stringify(route)} 不在 routes=${JSON.stringify(scope.routes)}`,
+    })
+  }
+  if (scope.tracePrefixes.length) {
+    const traceId = typeof payload.trace_id === 'string' ? payload.trace_id : ''
+    checks.push({
+      ok: scope.tracePrefixes.some((prefix) => traceId.startsWith(prefix)),
+      detail: `trace_id=${JSON.stringify(traceId)} 未命中 tracePrefixes=${JSON.stringify(scope.tracePrefixes)}`,
+    })
+  }
+  if (scope.nodeIds.length) {
+    const nodeId = payload.chain?.node_id ?? null
+    checks.push({
+      ok: scope.nodeIds.includes(nodeId),
+      detail: `chain.node_id=${JSON.stringify(nodeId)} 不在 nodeIds=${JSON.stringify(scope.nodeIds)}`,
+    })
+  }
+  if (checks.length === 0) {
+    return { allow: false, reason: 'signScope.mode=whitelist 但 routes / tracePrefixes / nodeIds 均为空，按拒绝处理' }
+  }
+  const missed = checks.filter((item) => !item.ok).map((item) => item.detail)
+  if (missed.length) return { allow: false, reason: `signScope 白名单未命中：${missed.join('；')}` }
+  return { allow: true, reason: '' }
+}
+
+/** 插件层拦截签发时返回与引擎出参同形的 block 结果（不调用引擎，不落 engine 审计）。 */
+function signScopeBlock(payload, reason) {
+  return {
+    code: 'block',
+    trace_id: payload.trace_id,
+    parent_trace_id: typeof payload.parent_trace_id === 'string' ? payload.parent_trace_id : null,
+    new_task_state: null,
+    signed_artifact: null,
+    gate_result: { pass: false, reason },
+    validate_result: null,
+    resource: null,
+    issue_meta: null,
+    receipt: null,
+    delivery: null,
+    failure_info: { error_msg: reason },
+    audit_meta: payload.audit_meta && typeof payload.audit_meta === 'object' ? payload.audit_meta : null,
+    task_result: null,
   }
 }
 
@@ -205,6 +311,7 @@ export function apply(ctx, config) {
     description:
       '把一次流程节点的 payload 交给 Xj-engine 做唯一裁决口：契约校验 → 交付物校验（14 原语实测）→ 状态跃迁校验 → 路由门 → 内容签发 → 下游投递。'
       + '返回固定字段 code（success / reject / block / timeout / error）、signed_artifact、issue_meta、receipt、validate_result、gate_result、delivery、failure_info。'
+      + '宿主配置 signScope 默认 off：声明签发（content_issue.sign=true）但不在宿主放行范围的请求直接返回 code=block，不调用引擎。'
       + `payload 可用块：${PAYLOAD_FIELDS}。未知顶层字段会被契约直接拒绝。`,
     parameters: {
       type: 'object',
@@ -223,7 +330,12 @@ export function apply(ctx, config) {
       if (!args || typeof args.payload !== 'object' || args.payload === null || Array.isArray(args.payload)) {
         throw new Error('payload 必须是 JSON 对象')
       }
-      return invoke(cfg, { op: 'et', payload: args.payload }, exec.signal)
+      const payload = args.payload
+      if (wantsSign(payload) && typeof payload.trace_id === 'string') {
+        const verdict = checkSignScope(cfg.signScope, payload)
+        if (!verdict.allow) return signScopeBlock(payload, verdict.reason)
+      }
+      return invoke(cfg, { op: 'et', payload }, exec.signal)
     },
   })
 
@@ -249,7 +361,7 @@ export function apply(ctx, config) {
     },
   })
 
-  const ready = `[xj-engine] 3 tools registered · engine=${cfg.engineDir} · python=${cfg.python}`
+  const ready = `[xj-engine] 3 tools registered · engine=${cfg.engineDir} · python=${cfg.python} · signScope=${cfg.signScope.mode}`
   ctx.logger?.info?.(ready)
   console.log(ready)
 }

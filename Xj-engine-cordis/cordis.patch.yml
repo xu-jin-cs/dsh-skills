@@ -1,12 +1,22 @@
 # Xj-engine bundle 的装载层：插入一行，三个工具随之注册。
 # 关闭方式一：Plugins 页把本 bundle 的开关拨掉（推荐）。
 # 关闭方式二：给下面这行加 `disabled: true`，重启后生效。
+#
+# 本机路径全部可配置，不含任何个人绝对路径：加载时按环境变量 → 当前用户 $HOME 约定位置解析。
+#   XJ_ENGINE_DIR          Xj-engine 仓库目录（默认 $HOME/dsh-skills/Xj-engine）
+#   XJ_ENGINE_PYTHON       已安装 engine 的 Python 解释器（默认 $HOME/.venvs/xj-engine/bin/python）
+#   XJ_ENGINE_DB_URL       SQLAlchemy 数据库 URL（默认 sqlite:///<engineDir>/data/engine.db）
+#   XJ_ENGINE_SECRET_FILE  签发密钥文件（默认 $HOME/.dsh/xj-engine.secret）
+# 也可以在 profile 的 cordis.patch.yml 用同 id 覆盖（patch 会整体替换 config，需重述全部键）。
+# 首次启用默认 signScope.mode: off，不自动签发；签发范围配置见 README「首次启用与自动签发范围」。
 - insert:
     - id: xj-engine
       name: 'dsh-bundle-xj-engine/plugin'
       config:
-        engineDir: '/Users/xujin/dsh-skills/Xj-engine'
-        python: '/Users/xujin/.venvs/xj-engine/bin/python'
-        dbUrl: 'sqlite:////Users/xujin/dsh-skills/Xj-engine/data/engine.db'
-        secretFile: '/Users/xujin/.dsh/xj-engine.secret'
+        engineDir: !!js "process.env.XJ_ENGINE_DIR || (process.env.HOME || process.env.USERPROFILE) + '/dsh-skills/Xj-engine'"
+        python: !!js "process.env.XJ_ENGINE_PYTHON || (process.env.HOME || process.env.USERPROFILE) + '/.venvs/xj-engine/bin/python'"
+        dbUrl: !!js "process.env.XJ_ENGINE_DB_URL || 'sqlite:///' + (process.env.XJ_ENGINE_DIR || (process.env.HOME || process.env.USERPROFILE) + '/dsh-skills/Xj-engine') + '/data/engine.db'"
+        secretFile: !!js "process.env.XJ_ENGINE_SECRET_FILE || (process.env.HOME || process.env.USERPROFILE) + '/.dsh/xj-engine.secret'"
         timeoutMs: 30000
+        signScope:
+          mode: 'off'
