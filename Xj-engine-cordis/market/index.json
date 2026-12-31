@@ -116,12 +116,12 @@
       },
       "versions": [
         {
-          "version": "0.1.0",
-          "publishTimestamp": 1796341269,
+          "version": "0.2.0",
+          "publishTimestamp": 1798713517,
           "source": {
             "type": "git",
             "url": "https://github.com/xu-jin-cs/dsh-skills",
-            "commit": "328c972940cf8f9d16b3353b503389c1c95635c8",
+            "commit": "b0792700d847009392d9b25c6d4d09ddccaad819",
             "path": "Xj-engine-cordis"
           },
           "engines": {
